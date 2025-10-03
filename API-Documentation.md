@@ -1,0 +1,1052 @@
+# BlockHunt API Documentation
+
+**Version:** 1.0.0 
+**API Package:** `dev.ghost.blockhunt.api` 
+**Dependencies:** ProtocolLib, LibsDisguises, Paper 1.21.x
+
+---
+
+## Table of Contents
+
+1. [Overview](#overview)
+2. [Dependencies & Requirements](#dependencies--requirements)
+3. [Getting Started](#getting-started)
+4. [API Reference](#api-reference)
+5. [Code Examples](#code-examples)
+6. [Configuration](#configuration)
+7. [How It Works](#how-it-works)
+8. [Troubleshooting](#troubleshooting)
+9. [Best Practices](#best-practices)
+
+---
+
+## Overview
+
+BlockHunt provides a simple API to disguise players as blocks with **real collision mechanics**. Other players can physically stand on disguised players as if they were actual blocks.
+
+### Key Features
+
+- **Visual Disguise**: Using LibsDisguises (falling block entity)
+- **Real Collision**: Using ProtocolLib (fake block packets)
+- **Automatic Solid/Unsolid**: Based on player movement
+- **Vanilla Compatible**: No client mods required
+- **Simple API**: Just 2 main methods
+
+### How It Works
+
+1. Call `BlockHuntAPI.disguiseToBlock(player, Material.STONE)`
+2. Player is visually disguised immediately
+3. When player stands still for 5 seconds becomes SOLID (collision enabled)
+4. When player moves becomes UNSOLID (collision disabled, disguise remains)
+5. Call `BlockHuntAPI.undisguisePlayer(player)` to fully remove disguise
+
+---
+
+## Dependencies & Requirements
+
+### Server Requirements
+
+| Requirement | Version | Required |
+|------------|---------|----------|
+| Minecraft | 1.21.x | Yes |
+| Server Software | Paper/Spigot | Yes |
+| Java | 21 | Yes |
+| ProtocolLib | 5.3.0+ | Yes |
+| LibsDisguises | 10.0.44+ | Yes |
+
+### 10000% Guarantee - Complete Setup
+
+To guarantee the API works, you need **TWO setups**:
+
+#### 1⃣ **Server Setup (Runtime)** - What Goes on Your Minecraft Server
+
+Install these **JAR files** in your server's `plugins/` folder:
+
+```
+server/
+ plugins/
+ ProtocolLib.jar Download from SpigotMC
+ LibsDisguises.jar Download from SpigotMC
+ BlockHunt-1.0.0.jar Provided to you
+ YourPlugin.jar Your custom plugin
+```
+
+**Why?** BlockHunt must be running on the server for the API to work at runtime.
+
+---
+
+#### 2⃣ **IDE Setup (Development)** - What Goes in IntelliJ/Eclipse
+
+Add **BlockHunt JAR** (NOT source code) to your project:
+
+**Option A: Gradle (Recommended)**
+
+1. Copy `BlockHunt-1.0.0.jar` to your project's `libs/` folder:
+```
+YourProject/
+ src/
+ libs/
+ BlockHunt-1.0.0.jar Put JAR here
+ build.gradle.kts
+```
+
+2. Add to your `build.gradle.kts`:
+```kotlin
+dependencies {
+ compileOnly(files("libs/BlockHunt-1.0.0.jar"))
+ // This gives you compile-time access to BlockHuntAPI
+}
+```
+
+**Option B: Maven**
+
+1. Install JAR to local Maven repository:
+```bash
+mvn install:install-file -Dfile=BlockHunt-1.0.0.jar -DgroupId=dev.ghost -DartifactId=blockhunt -Dversion=1.0.0 -Dpackaging=jar
+```
+
+2. Add to your `pom.xml`:
+```xml
+<dependency>
+ <groupId>dev.ghost</groupId>
+ <artifactId>blockhunt</artifactId>
+ <version>1.0.0</version>
+ <scope>provided</scope>
+</dependency>
+```
+
+**Option C: IntelliJ Manual Setup**
+
+1. Copy `BlockHunt-1.0.0.jar` to your project's `libs/` folder
+2. Right-click the JAR **Add as Library**
+3. Set scope to **Provided** (not Compile)
+
+** Why JAR and not source code?**
+- JAR contains compiled classes you can reference
+- JAR matches what's running on the server
+- Cleaner dependency management
+- Source code would need to be compiled and maintained
+
+---
+
+#### 3⃣ **Plugin Dependency Declaration**
+
+Add to your `plugin.yml` - **CHOOSE ONE:**
+
+**Option A: Hard Depend ( RECOMMENDED)**
+```yaml
+name: YourGamemode
+version: 1.0.0
+main: com.yourdomain.yourgamemode.Main
+api-version: '1.21'
+
+depend: [BlockHunt] # Hard dependency (RECOMMENDED)
+```
+
+ **Use this when:** Your plugin REQUIRES BlockHunt to function 
+ **Behavior:** Server won't load your plugin if BlockHunt is missing 
+ **Guarantee:** BlockHunt will load BEFORE your plugin (API ready) 
+ **Best for:** API usage (you need BlockHunt)
+
+**Option B: Soft Depend ( ADVANCED)**
+```yaml
+name: YourGamemode
+version: 1.0.0
+main: com.yourdomain.yourgamemode.Main
+api-version: '1.21'
+
+softdepend: [BlockHunt] # Soft dependency
+```
+
+ **Use this when:** Your plugin can work WITHOUT BlockHunt 
+ **Behavior:** Your plugin loads even if BlockHunt is missing 
+ **Requires:** You must check if BlockHunt is available in code:
+```java
+@Override
+public void onEnable() {
+ if (getServer().getPluginManager().getPlugin("BlockHunt") == null) {
+ getLogger().warning("BlockHunt not found! Disguise features disabled.");
+ return;
+ }
+ // BlockHunt is available, safe to use API
+}
+```
+
+** Our Recommendation:** Use `depend: [BlockHunt]` (hard dependency) since you're using the API.
+
+---
+
+### Complete Setup Checklist
+
+Check ALL items for 10000% guarantee:
+
+**Server (Runtime):**
+- [ ] Minecraft Server 1.21.x (Paper/Spigot)
+- [ ] Java 21 installed
+- [ ] ProtocolLib.jar in `plugins/` folder
+- [ ] LibsDisguises.jar in `plugins/` folder
+- [ ] BlockHunt-1.0.0.jar in `plugins/` folder
+- [ ] Your plugin JAR in `plugins/` folder
+
+**IDE (Development):**
+- [ ] BlockHunt-1.0.0.jar added to project build path
+- [ ] Dependency scope set to `compileOnly` / `provided`
+- [ ] `depend: [BlockHunt]` in your plugin.yml
+- [ ] Import statements working: `import dev.ghost.blockhunt.api.BlockHuntAPI;`
+
+**Testing:**
+- [ ] Run `/plugins` - see BlockHunt in green
+- [ ] Your plugin loads AFTER BlockHunt
+- [ ] No errors in console on startup
+
+---
+
+### Will It Work 10000%?
+
+#### **YES** - If you complete ALL items above:
+
+| Requirement | Status |
+|------------|--------|
+| ProtocolLib on server | |
+| LibsDisguises on server | |
+| BlockHunt on server | |
+| BlockHunt JAR in IDE | |
+| `depend: [BlockHunt]` in plugin.yml | |
+| Paper/Spigot 1.21.x | |
+| Java 21 | |
+| Use API correctly | |
+
+**Result:** **10000% GUARANTEED TO WORK!**
+
+#### **NO** - It will fail if:
+
+| Missing Item | What Happens |
+|-------------|--------------|
+| ProtocolLib missing | Collision won't work |
+| LibsDisguises missing | Visual disguise won't work |
+| BlockHunt not on server | Your plugin won't load (if hard depend) |
+| No `depend:` in plugin.yml | Your plugin may load before BlockHunt (crash) |
+| Wrong Minecraft version | Compatibility issues |
+| Wrong Java version | Won't compile or run |
+
+**Solution:** Follow the checklist above! Every step matters.
+
+---
+
+## Getting Started
+
+### Quick Start Example
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public class MyPlugin extends JavaPlugin {
+ 
+ @Override
+ public void onEnable() {
+ // BlockHunt API is ready to use
+ getLogger().info("BlockHunt API available!");
+ }
+ 
+ // Disguise player
+ public void hidePlayer(Player player) {
+ BlockHuntAPI.disguiseToBlock(player, Material.STONE);
+ }
+ 
+ // Undisguise player
+ public void revealPlayer(Player player) {
+ BlockHuntAPI.undisguisePlayer(player);
+ }
+}
+```
+
+---
+
+## API Reference
+
+### Class: `BlockHuntAPI`
+
+**Package:** `dev.ghost.blockhunt.api.BlockHuntAPI`
+
+All methods are `static` and thread-safe.
+
+---
+
+### Method: `disguiseToBlock`
+
+Disguises a player as a specific block type.
+
+```java
+public static boolean disguiseToBlock(Player player, Material blockType)
+```
+
+**Parameters:**
+- `player` - The player to disguise (must not be null)
+- `blockType` - The block material to disguise as (must be a valid block)
+
+**Returns:**
+- `true` - Disguise successful
+- `false` - Disguise failed (player null, invalid block, already disguised, etc.)
+
+**Behavior:**
+1. Player is visually disguised immediately
+2. Player is NOT solid yet
+3. When player stands still for 5 seconds becomes solid
+4. When player moves loses solid but keeps disguise
+
+**Example:**
+```java
+// Disguise as stone
+boolean success = BlockHuntAPI.disguiseToBlock(player, Material.STONE);
+
+if (success) {
+ player.sendMessage("You are now disguised!");
+} else {
+ player.sendMessage("Failed to disguise!");
+}
+```
+
+**Valid Block Types:**
+```java
+// Examples of valid blocks:
+Material.STONE
+Material.CRAFTING_TABLE
+Material.FURNACE
+Material.BARREL
+Material.OAK_PLANKS
+Material.DIAMOND_BLOCK
+Material.CHEST
+Material.ANVIL
+// ... any solid block material
+```
+
+**Invalid Block Types:**
+```java
+// These will return false:
+Material.AIR // Not a block
+Material.DIAMOND // Not a block (it's an item)
+Material.STICK // Not a block
+null // Null is invalid
+```
+
+**Throws:**
+- `IllegalStateException` - If BlockHunt plugin is not loaded
+
+---
+
+### Method: `undisguisePlayer`
+
+Removes disguise and collision from a player.
+
+```java
+public static boolean undisguisePlayer(Player player)
+```
+
+**Parameters:**
+- `player` - The player to undisguise (must not be null)
+
+**Returns:**
+- `true` - Player was disguised and is now undisguised
+- `false` - Player was not disguised (nothing to do)
+
+**Behavior:**
+1. Removes visual disguise
+2. Removes collision (fake block)
+3. Player returns to normal
+
+**Example:**
+```java
+boolean success = BlockHuntAPI.undisguisePlayer(player);
+
+if (success) {
+ player.sendMessage("Disguise removed!");
+} else {
+ player.sendMessage("You weren't disguised!");
+}
+```
+
+**Throws:**
+- `IllegalStateException` - If BlockHunt plugin is not loaded
+
+---
+
+### Method: `isDisguised`
+
+Checks if a player is currently disguised.
+
+```java
+public static boolean isDisguised(Player player)
+```
+
+**Parameters:**
+- `player` - The player to check
+
+**Returns:**
+- `true` - Player is disguised
+- `false` - Player is not disguised or player is null
+
+**Example:**
+```java
+if (BlockHuntAPI.isDisguised(player)) {
+ player.sendMessage("You are currently disguised!");
+}
+```
+
+**Throws:**
+- `IllegalStateException` - If BlockHunt plugin is not loaded
+
+---
+
+### Method: `getDisguisedBlock`
+
+Gets the block type a player is disguised as.
+
+```java
+public static Material getDisguisedBlock(Player player)
+```
+
+**Parameters:**
+- `player` - The player to check
+
+**Returns:**
+- `Material` - The block material the player is disguised as
+- `null` - Player is not disguised or player is null
+
+**Example:**
+```java
+Material block = BlockHuntAPI.getDisguisedBlock(player);
+
+if (block != null) {
+ player.sendMessage("You are disguised as: " + block.name());
+} else {
+ player.sendMessage("You are not disguised!");
+}
+```
+
+**Throws:**
+- `IllegalStateException` - If BlockHunt plugin is not loaded
+
+---
+
+### Method: `hasCollision`
+
+Checks if a player currently has collision enabled (is a solid block).
+
+```java
+public static boolean hasCollision(Player player)
+```
+
+**Parameters:**
+- `player` - The player to check
+
+**Returns:**
+- `true` - Player has collision (is solid, others can stand on them)
+- `false` - Player does not have collision or is not disguised
+
+**Example:**
+```java
+if (BlockHuntAPI.hasCollision(player)) {
+ player.sendMessage("§aYou are SOLID! Other players can stand on you.");
+} else if (BlockHuntAPI.isDisguised(player)) {
+ player.sendMessage("§eStand still for 5 seconds to become solid!");
+}
+```
+
+**Throws:**
+- `IllegalStateException` - If BlockHunt plugin is not loaded
+
+---
+
+## Code Examples
+
+### Example 1: Basic Hide and Seek
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public class HideAndSeek extends JavaPlugin {
+ 
+ // Start game - disguise hiders
+ public void startGame(Player hider) {
+ Material blockType = Material.BARREL;
+ 
+ if (BlockHuntAPI.disguiseToBlock(hider, blockType)) {
+ hider.sendMessage("§a You are now hiding!");
+ hider.sendMessage("§eStand still for 5 seconds to become a solid block!");
+ }
+ }
+ 
+ // End game - undisguise everyone
+ public void endGame(Player hider) {
+ if (BlockHuntAPI.undisguisePlayer(hider)) {
+ hider.sendMessage("§c Game over! You are visible again.");
+ }
+ }
+ 
+ // Check if well hidden
+ public boolean isWellHidden(Player hider) {
+ return BlockHuntAPI.isDisguised(hider) && BlockHuntAPI.hasCollision(hider);
+ }
+}
+```
+
+### Example 2: Dynamic Block Selection
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+
+public class SmartHiding {
+ 
+ // Disguise as block player is standing on
+ public void disguiseAsGroundBlock(Player player) {
+ Block blockBelow = player.getLocation().subtract(0, 1, 0).getBlock();
+ Material groundType = blockBelow.getType();
+ 
+ if (groundType.isSolid()) {
+ BlockHuntAPI.disguiseToBlock(player, groundType);
+ player.sendMessage("§aDisguised as " + groundType.name() + "!");
+ } else {
+ // Fallback to stone if standing on air/water
+ BlockHuntAPI.disguiseToBlock(player, Material.STONE);
+ }
+ }
+}
+```
+
+### Example 3: Random Block Selection
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import java.util.Random;
+
+public class RandomDisguise {
+ 
+ private static final Material[] BLOCKS = {
+ Material.STONE,
+ Material.OAK_PLANKS,
+ Material.COBBLESTONE,
+ Material.BRICKS,
+ Material.CRAFTING_TABLE,
+ Material.FURNACE,
+ Material.BARREL
+ };
+ 
+ private static final Random random = new Random();
+ 
+ public void disguiseRandom(Player player) {
+ Material randomBlock = BLOCKS[random.nextInt(BLOCKS.length)];
+ 
+ if (BlockHuntAPI.disguiseToBlock(player, randomBlock)) {
+ player.sendMessage("§aYou are now a " + randomBlock.name() + "!");
+ }
+ }
+}
+```
+
+### Example 4: Status Checking
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+
+public class DisguiseStatus {
+ 
+ public void showStatus(Player player) {
+ if (!BlockHuntAPI.isDisguised(player)) {
+ player.sendMessage("§7You are not disguised.");
+ return;
+ }
+ 
+ Material block = BlockHuntAPI.getDisguisedBlock(player);
+ boolean solid = BlockHuntAPI.hasCollision(player);
+ 
+ player.sendMessage("§e Disguise Status ");
+ player.sendMessage("§fBlock Type: §a" + block.name());
+ 
+ if (solid) {
+ player.sendMessage("§fStatus: §a SOLID (others can stand on you)");
+ } else {
+ player.sendMessage("§fStatus: §e NOT SOLID (stand still for 5 seconds)");
+ }
+ 
+ player.sendMessage("§e");
+ }
+}
+```
+
+### Example 5: Event-Based Disguising
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+
+public class DisguiseEvents implements Listener {
+ 
+ // Sneak to disguise
+ @EventHandler
+ public void onSneak(PlayerToggleSneakEvent event) {
+ Player player = event.getPlayer();
+ 
+ if (event.isSneaking() && !BlockHuntAPI.isDisguised(player)) {
+ BlockHuntAPI.disguiseToBlock(player, Material.STONE);
+ player.sendMessage("§aSneaking... you are now disguised!");
+ }
+ }
+ 
+ // Undisguise when taking damage
+ @EventHandler
+ public void onDamage(EntityDamageByEntityEvent event) {
+ if (event.getEntity() instanceof Player) {
+ Player player = (Player) event.getEntity();
+ 
+ if (BlockHuntAPI.isDisguised(player)) {
+ BlockHuntAPI.undisguisePlayer(player);
+ player.sendMessage("§c You took damage and lost your disguise!");
+ }
+ }
+ }
+}
+```
+
+### Example 6: Complete Gamemode Integration
+
+```java
+import dev.ghost.blockhunt.api.BlockHuntAPI;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitRunnable;
+import java.util.*;
+
+public class PropHunt extends JavaPlugin {
+ 
+ private Map<UUID, Boolean> hiders = new HashMap<>();
+ private boolean gameRunning = false;
+ 
+ // Start game
+ public void startPropHunt(List<Player> hiderPlayers) {
+ gameRunning = true;
+ 
+ Material[] props = {
+ Material.BARREL, Material.CRAFTING_TABLE,
+ Material.FURNACE, Material.CHEST
+ };
+ 
+ Random random = new Random();
+ 
+ for (Player hider : hiderPlayers) {
+ Material prop = props[random.nextInt(props.length)];
+ 
+ if (BlockHuntAPI.disguiseToBlock(hider, prop)) {
+ hiders.put(hider.getUniqueId(), true);
+ hider.sendMessage("§a");
+ hider.sendMessage("§6§lPROP HUNT");
+ hider.sendMessage("§fYou are: §e" + prop.name());
+ hider.sendMessage("§7Stand still to become solid!");
+ hider.sendMessage("§a");
+ }
+ }
+ 
+ // Status updater
+ startStatusUpdater();
+ }
+ 
+ // Update status periodically
+ private void startStatusUpdater() {
+ new BukkitRunnable() {
+ @Override
+ public void run() {
+ if (!gameRunning) {
+ cancel();
+ return;
+ }
+ 
+ for (UUID uuid : hiders.keySet()) {
+ Player player = getServer().getPlayer(uuid);
+ if (player != null && player.isOnline()) {
+ updatePlayerActionBar(player);
+ }
+ }
+ }
+ }.runTaskTimer(this, 0L, 20L);
+ }
+ 
+ // Update action bar
+ private void updatePlayerActionBar(Player player) {
+ if (BlockHuntAPI.isDisguised(player)) {
+ Material block = BlockHuntAPI.getDisguisedBlock(player);
+ boolean solid = BlockHuntAPI.hasCollision(player);
+ 
+ String status = solid ? "§a SOLID" : "§e STAND STILL";
+ player.sendActionBar("§fDisguised as: §e" + block.name() + " §8| " + status);
+ }
+ }
+ 
+ // End game
+ public void endGame() {
+ gameRunning = false;
+ 
+ for (UUID uuid : hiders.keySet()) {
+ Player player = getServer().getPlayer(uuid);
+ if (player != null) {
+ BlockHuntAPI.undisguisePlayer(player);
+ player.sendMessage("§c§lGAME OVER!");
+ }
+ }
+ 
+ hiders.clear();
+ }
+ 
+ // Player found
+ public void playerFound(Player hider) {
+ BlockHuntAPI.undisguisePlayer(hider);
+ hiders.remove(hider.getUniqueId());
+ hider.sendMessage("§c You were found!");
+ }
+}
+```
+
+---
+
+## Configuration
+
+BlockHunt has a configuration file that affects API behavior:
+
+**Location:** `plugins/BlockHunt/config.yml`
+
+### Key Settings for API Users
+
+```yaml
+general:
+ stillness_duration: 5 # Seconds to stand still before becoming solid
+ packet_send_distance: 64 # Distance to send collision packets
+
+disguise:
+ undisguise_on_move: false # Should movement remove disguise? (Recommended: false for API)
+ undisguise_on_look: false # Should looking around remove disguise? (Recommended: false)
+ keep_on_damage: false # Keep disguise when taking damage?
+
+sounds:
+ enabled: true # Play sounds when disguising/undisguising
+```
+
+### Recommended Settings for API Usage
+
+If you're using the API programmatically, use these settings:
+
+```yaml
+disguise:
+ undisguise_on_move: false # Let YOUR code control undisguise
+ undisguise_on_look: false # Let YOUR code control undisguise
+ keep_on_damage: false # Or true, depending on your gamemode
+```
+
+---
+
+## How It Works
+
+### Technical Architecture
+
+```
+Your Plugin
+ ↓ (calls)
+BlockHuntAPI
+ ↓ (uses)
+
+ LibsDisguises ProtocolLib 
+ (Visual) (Collision) 
+
+```
+
+### Disguise Process
+
+1. **You call:** `BlockHuntAPI.disguiseToBlock(player, Material.STONE)`
+
+2. **BlockHunt does:**
+ - Uses LibsDisguises to create falling block entity
+ - Player appears as a block visually
+ - Starts monitoring player movement
+
+3. **Player stands still for 5 seconds:**
+ - ProtocolLib sends fake block packets to nearby players
+ - Other players' clients now see a "real" block
+ - Collision is enabled (players can stand on the block)
+
+4. **Player moves:**
+ - Fake block packets are removed
+ - Collision is disabled
+ - Visual disguise remains
+ - (If player stands still again, collision returns)
+
+5. **You call:** `BlockHuntAPI.undisguisePlayer(player)`
+ - Visual disguise removed
+ - Fake blocks removed
+ - Player returns to normal
+
+### Why This Works
+
+- **LibsDisguises** handles the visual transformation
+- **ProtocolLib** manipulates packets to create fake blocks
+- **Fake blocks** are client-side only (not in server world)
+- **Vanilla clients** see and collide with fake blocks
+- **No client mods** required!
+
+---
+
+## Troubleshooting
+
+### Issue: API throws `IllegalStateException`
+
+**Error:** `BlockHunt plugin not initialized!`
+
+**Cause:** BlockHunt plugin hasn't loaded yet
+
+**Solution:**
+```yaml
+# In your plugin.yml, add:
+depend: [BlockHunt]
+```
+
+This ensures BlockHunt loads BEFORE your plugin.
+
+---
+
+### Issue: `disguiseToBlock()` returns `false`
+
+**Possible Causes:**
+
+1. **Player is null**
+ ```java
+ if (player == null) return; // Check before calling
+ ```
+
+2. **Block type is invalid**
+ ```java
+ if (!blockType.isBlock()) return; // Validate first
+ ```
+
+3. **Player already disguised**
+ ```java
+ if (BlockHuntAPI.isDisguised(player)) {
+ BlockHuntAPI.undisguisePlayer(player); // Undisguise first
+ }
+ BlockHuntAPI.disguiseToBlock(player, material);
+ ```
+
+4. **LibsDisguises not installed**
+ - Check console for errors
+ - Install LibsDisguises plugin
+
+---
+
+### Issue: Visual disguise works but no collision
+
+**Symptoms:** Player looks like a block but others fall through
+
+**Causes & Solutions:**
+
+1. **ProtocolLib not installed**
+ - Check `/plugins` for ProtocolLib
+ - Install ProtocolLib v5.3.0+
+
+2. **Player hasn't stood still**
+ - Player must stand still for 5 seconds
+ - Check with: `BlockHuntAPI.hasCollision(player)`
+
+3. **Player is moving**
+ - Movement removes collision (by design)
+ - Tell player to stand still
+
+---
+
+### Issue: Disguise removes on movement
+
+**Cause:** BlockHunt config has `undisguise_on_move: true`
+
+**Solution:** Edit `plugins/BlockHunt/config.yml`:
+```yaml
+disguise:
+ undisguise_on_move: false
+```
+
+Then run: `/blockdisguise reload`
+
+---
+
+### Debug Logging
+
+Enable detailed logging to troubleshoot:
+
+```
+/blockdisguise debug general true
+/blockdisguise debug disguise_system true
+/blockdisguise debug packet_handling true
+/blockdisguise debug collision_sync true
+```
+
+Check server console for detailed information.
+
+---
+
+## Best Practices
+
+### 1. Always Check Return Values
+
+```java
+// Good
+if (BlockHuntAPI.disguiseToBlock(player, Material.STONE)) {
+ player.sendMessage("Disguised!");
+} else {
+ player.sendMessage("Failed to disguise!");
+}
+
+// Bad
+BlockHuntAPI.disguiseToBlock(player, Material.STONE);
+// Doesn't check if it worked
+```
+
+### 2. Validate Before Disguising
+
+```java
+// Good
+public void disguise(Player player, Material block) {
+ if (player == null || !player.isOnline()) return;
+ if (!block.isBlock() || !block.isSolid()) return;
+ 
+ BlockHuntAPI.disguiseToBlock(player, block);
+}
+```
+
+### 3. Clean Up on Plugin Disable
+
+```java
+// Good
+@Override
+public void onDisable() {
+ // Undisguise all your players
+ for (Player player : trackedPlayers) {
+ BlockHuntAPI.undisguisePlayer(player);
+ }
+}
+```
+
+### 4. Handle Player Disconnect
+
+```java
+// Good
+@EventHandler
+public void onQuit(PlayerQuitEvent event) {
+ Player player = event.getPlayer();
+ if (BlockHuntAPI.isDisguised(player)) {
+ BlockHuntAPI.undisguisePlayer(player);
+ }
+}
+```
+
+### 5. Use Appropriate Block Types
+
+```java
+// Good - Solid, recognizable blocks
+Material.STONE
+Material.CRAFTING_TABLE
+Material.FURNACE
+Material.BARREL
+
+// Avoid - Weird or problematic blocks
+Material.AIR // Not a block
+Material.WATER // Liquid
+Material.FIRE // Problematic
+Material.BEDROCK // Confusing
+```
+
+### 6. Provide User Feedback
+
+```java
+// Good
+if (BlockHuntAPI.disguiseToBlock(player, Material.BARREL)) {
+ player.sendMessage("§a Disguised as BARREL");
+ player.sendMessage("§eStand still for 5 seconds to become solid!");
+ player.playSound(player.getLocation(), Sound.BLOCK_STONE_PLACE, 1f, 1f);
+}
+```
+
+### 7. Check Collision Status
+
+```java
+// Good - Inform players about their status
+public void updateStatus(Player player) {
+ if (!BlockHuntAPI.isDisguised(player)) return;
+ 
+ if (BlockHuntAPI.hasCollision(player)) {
+ player.sendActionBar("§a SOLID - Others can stand on you");
+ } else {
+ player.sendActionBar("§e Stand still to become solid");
+ }
+}
+```
+
+---
+
+## API Guarantees
+
+### What BlockHunt Guarantees
+
+ **Visual Disguise**: Will always work if LibsDisguises is installed 
+ **Collision**: Will always work if ProtocolLib is installed 
+ **Thread Safety**: All API methods are thread-safe 
+ **Performance**: Optimized packet handling (only nearby players) 
+ **Cleanup**: Automatic cleanup on player disconnect 
+ **Compatibility**: Works with vanilla Minecraft clients 
+
+### What BlockHunt Does NOT Guarantee
+
+ **Perfect Collision**: Minecraft client-side limitations may cause rare edge cases 
+ **Instant Solid**: Player must stand still for configured duration (default 5s) 
+ **Permanent Solid**: Movement removes collision (by design) 
+
+---
+
+## Support & Contact
+
+**Documentation:** See NEXT_STEPS.md and README.md 
+**Issues:** Check troubleshooting section above 
+**Debug:** Enable debug logging in BlockHunt config 
+
+---
+
+## Version History
+
+### v1.0.0 (Current)
+- Initial API release
+- LibsDisguises integration
+- ProtocolLib collision system
+- Automatic solid/unsolid behavior
+- Complete public API
+
+---
+
+**Last Updated:** 2024-10-03 
+**API Stability:** Stable 
+**Minecraft Version:** 1.21.x
+
+---
+
+Made with for the Minecraft community
+
