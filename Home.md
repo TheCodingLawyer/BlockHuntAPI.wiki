@@ -259,7 +259,5 @@ This plugin follows professional development standards.
 
 ---
 
-**Made with for the Minecraft community**
-
 *Transform. Hide. Survive.* 
 
